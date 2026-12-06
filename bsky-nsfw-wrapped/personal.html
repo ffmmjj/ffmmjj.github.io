@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sua retrospectiva · Bluesky 2026</title>
+<link rel="stylesheet" href="./js/deck.css">
+<style>
+  /* gate + progress, only used before the deck exists */
+  .gate{position:fixed;inset:0;display:grid;place-items:center;padding:24px;
+        background:#0a0c10;color:#eef2f8;z-index:50;
+        font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  .gate .box{max-width:520px;text-align:center}
+  .gate h1{font-size:clamp(24px,4vw,34px);margin:0 0 10px;letter-spacing:-.02em}
+  .gate p{color:#8e9bb0;font-size:15px;margin:0 0 22px}
+  .gate label{display:block;text-align:left;font-size:12px;color:#8e9bb0;
+              text-transform:uppercase;letter-spacing:.09em;margin-bottom:6px}
+  .gate input{width:100%;box-sizing:border-box;background:#141821;color:#eef2f8;
+              border:1px solid #242a35;border-radius:10px;padding:12px 14px;
+              font-size:16px;margin-bottom:14px}
+  .gate input:focus{outline:none;border-color:#5b9dff}
+  .gate button{width:100%;background:#5b9dff;color:#08111f;border:0;
+               border-radius:10px;padding:13px;font-size:15px;font-weight:700;
+               cursor:pointer}
+  .gate button:disabled{opacity:.5;cursor:default}
+  .gate .err{color:#ff8f89;font-size:13.5px;text-align:left;white-space:pre-wrap;
+             background:#f8514918;border:1px solid #f8514955;border-radius:10px;
+             padding:12px 14px;margin-top:16px}
+  .gate .fine{color:#5f6b7d;font-size:12px;margin-top:18px;line-height:1.7}
+  .gate a{color:#5b9dff}
+  .bar{height:3px;background:#1b2029;border-radius:2px;overflow:hidden;margin:18px 0 8px}
+  .bar > i{display:block;height:100%;width:0;background:#5b9dff;
+           transition:width .25s ease}
+  .prog{color:#8e9bb0;font-size:12.5px;font-family:ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="box">
+    <h1 id="gate-title">Sua retrospectiva</h1>
+    <p id="gate-sub">Entre com a sua conta do Bluesky para ver os seus números.
+    O relatório da comunidade não precisa de login.</p>
+
+    <form id="login-form">
+      <label for="handle">Seu handle</label>
+      <input id="handle" name="handle" placeholder="voce.bsky.social"
+             autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <button type="submit" id="go">Entrar pelo Bluesky</button>
+    </form>
+
+    <div class="bar" id="bar" hidden><i></i></div>
+    <div class="prog" id="prog" hidden></div>
+    <div class="err" id="err" hidden></div>
+
+    <p class="fine">
+      Você é levado à página do seu provedor Bluesky para autorizar, e volta
+      para cá. Sua senha nunca passa por esta página: ela recebe apenas um
+      token de acesso com escopo limitado, guardado no seu navegador.<br><br>
+      <a href="./index.html">← ver o relatório da comunidade</a>
+    </p>
+  </div>
+</div>
+
+<div id="deck"></div>
+<div id="dots"></div>
+<div id="hint"><b>←/→</b> navegar · <b>g</b>/<b>G</b> início/fim ·
+  <b>s</b> ocultar controles · <b>f</b> tela cheia</div>
+<div id="count"></div>
+
+<script type="module">
+import { APP, DEV, ConfigError, verifyConfig } from "./js/config.js";
+import { getSession, logout, startLogin } from "./js/oauth.js";
+import { collectForReport } from "./js/api.js";
+import { communityBaseline, personalReport } from "./js/aggregate.js";
+import { mountDeck, renderPersonalDeck } from "./js/render_personal.js";
+
+const YEAR = { since: "2026-01-01", until: "2026-12-31" };
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+
+function showError(message, { hint = "" } = {}) {
+  $("gate").hidden = false;
+  $("bar").hidden = true;
+  $("prog").hidden = true;
+  const box = $("err");
+  box.textContent = message + (hint ? `\n\n${hint}` : "");
+  box.hidden = false;
+}
+
+function progress(text, fraction) {
+  $("bar").hidden = false;
+  $("prog").hidden = false;
+  $("bar").firstElementChild.style.width = `${Math.round(fraction * 100)}%`;
+  $("prog").textContent = text;
+}
+
+async function loadBaseline() {
+  const res = await fetch(APP.baselineUrl);
+  if (!res.ok) throw new Error(`baseline: HTTP ${res.status}`);
+  return res.json();
+}
+
+async function showReport() {
+  $("gate").hidden = true;
+  const baseline = await loadBaseline();
+  progress("Buscando seus posts…", 0.05);
+  const { handle, posts, profile } = await collectForReport({
+    ...YEAR,
+    onProgress: ({ tag, index, total, posts: n }) =>
+      progress(`Buscando #${tag} (${index + 1}/${total}) — ${n} posts`,
+        0.1 + 0.85 * (index / total)),
+  });
+  progress("Calculando…", 0.97);
+  const base = communityBaseline(posts);          // for week/normalisation helpers
+  // Percentile standings need the COMMUNITY distribution, not just my posts.
+  const standingsBase = {
+    ...base,
+    authors: baseline.authors,
+    likes_sorted: baseline.likes_sorted,
+    posts_sorted: baseline.posts_sorted,
+    weeks_sorted: baseline.weeks_sorted,
+    median_likes_per_post: baseline.median_likes_per_post,
+    author_median_likes: baseline.author_median_likes,
+    median_posts_per_author: baseline.median_posts_per_author,
+    weeks_in_year: baseline.weeks_in_year,
+  };
+  const report = personalReport(handle, posts, standingsBase, profile, null);
+  mountDeck(renderPersonalDeck(report), { title: `Retrospectiva · @${handle}` });
+  document.title = `Retrospectiva · @${handle}`;
+}
+
+(async () => {
+  try {
+    await verifyConfig();
+  } catch (e) {
+    showError(e instanceof ConfigError ? e.message : String(e.message),
+      { hint: "A configuração do cliente OAuth precisa ser publicada antes do login." });
+    return;
+  }
+
+  if (DEV.mode) {
+    const warn = document.createElement("div");
+    warn.className = "err";
+    warn.style.background = "#d2992218";
+    warn.style.borderColor = "#d2992255";
+    warn.style.color = "#e0b341";
+    warn.textContent =
+      "Modo local: o login funciona, mas o provedor só autoriza o escopo " +
+      "'atproto'. As chamadas de dados (searchPosts) podem ser recusadas. " +
+      "Use um túnel HTTPS para testar o fluxo completo — veja o README.";
+    $("gate").querySelector(".box").appendChild(warn);
+  }
+
+  const session = await getSession();
+  if (session?.handle) {
+    try {
+      await showReport();
+      return;
+    } catch (e) {
+      if (e.message === "unauthorized" || e.message === "not-logged-in") {
+        await logout();
+      } else {
+        showError(`Falha ao montar o relatório: ${e.message}`,
+          { hint: "Tente novamente; se persistir, saia e entre de novo." });
+        return;
+      }
+    }
+  }
+
+  // Not logged in: show the gate. The community report lives at index.html.
+  if (params.get("login") === "1") $("gate-title").textContent = "Sua retrospectiva";
+
+  $("login-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const handle = $("handle").value.trim();
+    if (!handle) return;
+    $("go").disabled = true;
+    $("err").hidden = true;
+    progress("Descobrindo seu provedor…", 0.3);
+    try {
+      await startLogin(handle);          // navigates away
+    } catch (e) {
+      $("go").disabled = false;
+      showError(`Não foi possível iniciar o login: ${e.message}`);
+    }
+  });
+})();
+</script>
+</body>
+</html>
