@@ -9,6 +9,7 @@
   "response_types": [
     "code"
   ],
+  "token_endpoint_auth_method": "none",
   "scope": "atproto transition:generic",
   "redirect_uris": [
     "https://ffmmjj.github.io/bsky-nsfw-wrapped/callback.html"
