@@ -13,7 +13,7 @@
  * oauth-client-metadata.json.
  */
 
-import { APP } from "./config.js";
+import { APP } from "./config.js?v=ec9c1243";
 
 // ── base64url ───────────────────────────────────────────────────────────
 

@@ -10,8 +10,8 @@
  */
 
 import { currentAccessToken, dpopProof, getNonce, getSession, setNonce }
-  from "./oauth.js";
-import { TAG_GROUPS, TAG_ORDER } from "./aggregate.js";
+  from "./oauth.js?v=eb85f4b4";
+import { TAG_GROUPS, TAG_ORDER } from "./aggregate.js?v=f826c555";
 
 const PAGE = 100;            // API maximum
 const SLEEP_MS = 120;        // be polite; no published rate limit
@@ -117,7 +117,7 @@ export function extractTags(post) {
   return [...out];
 }
 
-/** PostView → the shape aggregate.js expects. */
+/** PostView → the shape aggregate.js?v=f826c555 expects. */
 export function toPost(view) {
   const rec = view.record || {};
   const author = view.author || {};

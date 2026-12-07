@@ -23,7 +23,7 @@ const loc = typeof location !== "undefined"
  * Directory of THIS module (…/js/), not of the page.
  *
  * Deriving it from the page URL put sibling assets at the site root, which is
- * where baseline.json is not: it lives beside config.js. import.meta.url is
+ * where baseline.json?v=d3f23c5b is not: it lives beside config.js?v=ec9c1243. import.meta.url is
  * available in browsers and in Node, so tests exercise the same value.
  */
 const here = new URL(".", import.meta.url);
@@ -43,7 +43,7 @@ export const isLocalDev = (hostname) =>
  */
 export function clientIdFor(hostname, callbackHref) {
   if (!isLocalDev(hostname)) {
-    // The metadata lives beside config.js, i.e. under js/, while the callback
+    // The metadata lives beside config.js?v=ec9c1243, i.e. under js/, while the callback
     // sits at the app root — so resolve from the root and add the segment.
     return new URL("js/oauth-client-metadata.json", new URL(".", callbackHref)).href;
   }
@@ -85,7 +85,7 @@ export const APP = {
   /** Public AppView, used only for anonymous handle→DID resolution. */
   publicApi: "https://public.api.bsky.app/xrpc",
   /** Pre-computed community distribution, for the percentile standings. */
-  baselineUrl: new URL("baseline.json", here).href,
+  baselineUrl: new URL("baseline.json?v=d3f23c5b", here).href,
 };
 
 export class ConfigError extends Error {}

@@ -2,14 +2,14 @@
  * Render the personal report as a deck, in the browser.
  *
  * Builds the same slides and class names as slideshow_personal.py, but from a
- * report object produced by js/aggregate.js. The stylesheet is js/deck.css,
+ * report object produced by js/aggregate.js?v=f826c555. The stylesheet is js/deck.css?v=a36492ac,
  * emitted from deckkit.CSS, so both decks keep one visual language.
  *
  * The Python renderer remains the reference for the server-side artifact; this
  * one exists because the browser has no Python.
  */
 
-import { DAY_PT, TAG_ORDER } from "./aggregate.js";
+import { DAY_PT, TAG_ORDER } from "./aggregate.js?v=f826c555";
 
 const HUE = {
   sundaybunday: "198",
@@ -254,8 +254,8 @@ export function mountDeck(slides, { title } = {}) {
   dots.innerHTML = slides.map((_, i) =>
     `<button class="dot" data-goto="${i}" aria-label="slide ${i + 1}"></button>`).join("");
   if (title) document.title = title;
-  // deck.js is a classic IIFE that reads the DOM on load
+  // deck.js?v=25c83705 is a classic IIFE that reads the DOM on load
   const s = document.createElement("script");
-  s.src = "./js/deck.js";
+  s.src = "./js/deck.js?v=25c83705";
   document.body.appendChild(s);
 }

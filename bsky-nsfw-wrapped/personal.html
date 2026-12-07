@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sua retrospectiva · Bluesky 2026</title>
-<link rel="stylesheet" href="./js/deck.css">
+<link rel="stylesheet" href="./js/deck.css?v=a36492ac">
 <style>
   /* gate + progress, only used before the deck exists */
   .gate{position:fixed;inset:0;display:grid;place-items:center;padding:24px;
@@ -74,11 +74,11 @@
 <div id="count"></div>
 
 <script type="module">
-import { APP, DEV, ConfigError, verifyConfig } from "./js/config.js";
-import { getSession, logout, startLogin } from "./js/oauth.js";
-import { collectForReport } from "./js/api.js";
-import { communityBaseline, personalReport } from "./js/aggregate.js";
-import { mountDeck, renderPersonalDeck } from "./js/render_personal.js";
+import { APP, DEV, ConfigError, verifyConfig } from "./js/config.js?v=ec9c1243";
+import { getSession, logout, startLogin } from "./js/oauth.js?v=eb85f4b4";
+import { collectForReport } from "./js/api.js?v=f4f0b1ca";
+import { communityBaseline, personalReport } from "./js/aggregate.js?v=f826c555";
+import { mountDeck, renderPersonalDeck } from "./js/render_personal.js?v=7c0ef55d";
 
 const YEAR = { since: "2026-01-01", until: "2026-12-31" };
 const $ = (id) => document.getElementById(id);
@@ -136,6 +136,11 @@ async function showReport() {
 }
 
 (async () => {
+  fetch("./build.txt")
+    .then((r) => (r.ok ? r.text() : ""))
+    .then((b) => b && console.info(`bluesky-wrapped build ${b.trim()}`))
+    .catch(() => {});
+
   try {
     await verifyConfig();
   } catch (e) {
@@ -163,13 +168,19 @@ async function showReport() {
       await showReport();
       return;
     } catch (e) {
-      if (e.message === "unauthorized" || e.message === "not-logged-in") {
+      // showReport() hides the gate first, so every exit path has to bring
+      // something back — otherwise a rejected session leaves a blank page.
+      if (String(e.message).startsWith("unauthorized")
+          || e.message === "not-logged-in") {
         await logout();
-      } else {
-        showError(`Falha ao montar o relatório: ${e.message}`,
-          { hint: "Tente novamente; se persistir, saia e entre de novo." });
+        showError("Sua sessão expirou ou foi recusada. Entre de novo.",
+          { hint: "Se o erro citar use_dpop_nonce, recarregue com Cmd+Shift+R: "
+                  + "o navegador pode estar com um módulo antigo em cache." });
         return;
       }
+      showError(`Falha ao montar o relatório: ${e.message}`,
+        { hint: "Tente novamente; se persistir, saia e entre de novo." });
+      return;
     }
   }
 
