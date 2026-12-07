@@ -2,7 +2,7 @@
  * Render the personal report as a deck, in the browser.
  *
  * Builds the same slides and class names as slideshow_personal.py, but from a
- * report object produced by js/aggregate.js?v=b8f96eca. The stylesheet is js/deck.css?v=a36492ac,
+ * report object produced by js/aggregate.js?v=b8f96eca. The stylesheet is js/deck.css?v=0a16f7dc,
  * emitted from deckkit.CSS, so both decks keep one visual language.
  *
  * The Python renderer remains the reference for the server-side artifact; this
