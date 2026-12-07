@@ -1,5 +1,5 @@
 {
-  "client_id": "https://ffmmjj.github.io/bsky-nsfw-wrapped/js/oauth-client-metadata.json",
+  "client_id": "https://bsky-nsfw-wrapped.bsky-custom.workers.dev/js/oauth-client-metadata.json",
   "application_type": "web",
   "client_name": "Bluesky Wrapped",
   "grant_types": [
@@ -12,7 +12,7 @@
   "token_endpoint_auth_method": "none",
   "scope": "atproto transition:generic",
   "redirect_uris": [
-    "https://ffmmjj.github.io/bsky-nsfw-wrapped/callback.html"
+    "https://bsky-nsfw-wrapped.bsky-custom.workers.dev/callback.html"
   ],
   "dpop_bound_access_tokens": true,
   "dpop_signing_alg_values_supported": [
