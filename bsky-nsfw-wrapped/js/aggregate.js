@@ -57,6 +57,11 @@ export const VARIANTS = {
 
 export const tagLabel = (t) => `#${t}`;
 
+/** Media types the personal report counts: a still image or a video. */
+export const MEDIA_TYPES = ["image", "video"];
+
+export const hasMedia = (post) => MEDIA_TYPES.includes(post.embed_type);
+
 // ── numeric helpers ─────────────────────────────────────────────────────
 
 /** Python's round(): ties to even, on the scaled value. */
@@ -218,8 +223,9 @@ export function mostCommon(map, limit) {
   return limit === Infinity ? entries : entries.slice(0, limit);
 }
 
-export function communityBaseline(rawPosts) {
-  const posts = prepare(rawPosts);
+export function communityBaseline(rawPosts, { mediaOnly = false } = {}) {
+  let posts = prepare(rawPosts);
+  if (mediaOnly) posts = posts.filter(hasMedia);
   const by = new Map();
   for (const p of posts) {
     if (!by.has(p.did)) by.set(p.did, []);
@@ -251,8 +257,13 @@ export function communityBaseline(rawPosts) {
 
 // ── the report ──────────────────────────────────────────────────────────
 
-export function personalReport(handle, rawPosts, base, profile = null, feedsample = null) {
-  const posts = prepare(rawPosts);
+export function personalReport(handle, rawPosts, base, profile = null,
+                               feedsample = null, { mediaOnly = true } = {}) {
+  const all = prepare(rawPosts);
+  // The personal report counts only posts carrying an image or a video. The
+  // caller must supply a base built the same way, or the percentile standings
+  // would compare media posts against everyone's.
+  const posts = mediaOnly ? all.filter(hasMedia) : all;
   const want = String(handle).toLowerCase();
   const mine = posts.filter((p) => String(p.handle || "").toLowerCase() === want);
 
@@ -272,7 +283,9 @@ export function personalReport(handle, rawPosts, base, profile = null, feedsampl
       handle,
       did: null,
       empty: true,
-      scope_note: "Nenhum post com as tags do calendário em 2026.",
+      scope_note: mediaOnly
+        ? "Nenhum post com mídia e as tags do calendário em 2026."
+        : "Nenhum post com as tags do calendário em 2026.",
       known_limitation:
         "A consulta usa o idioma declarado pelo cliente e não alcança tudo o " +
         "que o índice reporta por tag, então uma ausência aqui não prova que a " +
@@ -354,7 +367,10 @@ export function personalReport(handle, rawPosts, base, profile = null, feedsampl
   return {
     handle: mine[0].handle,
     did,
-    scope_note: "Conta apenas posts que carregam as tags do calendário.",
+    scope_note: mediaOnly
+      ? "Conta apenas posts com foto ou vídeo que carregam as tags do calendário."
+      : "Conta apenas posts que carregam as tags do calendário.",
+    media_only: mediaOnly,
     known_limitation:
       "A consulta usa o idioma declarado pelo cliente, então posts marcados " +
       "com outro idioma podem ficar de fora.",

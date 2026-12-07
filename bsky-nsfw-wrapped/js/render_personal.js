@@ -2,14 +2,14 @@
  * Render the personal report as a deck, in the browser.
  *
  * Builds the same slides and class names as slideshow_personal.py, but from a
- * report object produced by js/aggregate.js?v=f826c555. The stylesheet is js/deck.css?v=a36492ac,
+ * report object produced by js/aggregate.js?v=b8f96eca. The stylesheet is js/deck.css?v=a36492ac,
  * emitted from deckkit.CSS, so both decks keep one visual language.
  *
  * The Python renderer remains the reference for the server-side artifact; this
  * one exists because the browser has no Python.
  */
 
-import { DAY_PT, TAG_ORDER } from "./aggregate.js?v=f826c555";
+import { DAY_PT, TAG_ORDER } from "./aggregate.js?v=b8f96eca";
 
 const HUE = {
   sundaybunday: "198",
@@ -98,7 +98,8 @@ export function renderPersonalDeck(report) {
         <h1>Nenhum post<br><em>com essas tags</em></h1>
         <div class="sub2">@${esc(report.handle)}</div>
         <p class="sub" style="max-width:56ch;margin:18px auto 0;text-align:center">
-        Não encontramos posts seus com as tags do calendário em 2026.</p>
+        Não encontramos posts seus com foto ou vídeo e as tags do calendário
+        em 2026.</p>
         <p class="note" style="max-width:54ch;margin:22px auto 0;text-align:center">
         ${esc(report.known_limitation || "")}</p>
       </div>`, 0)];
@@ -119,8 +120,8 @@ export function renderPersonalDeck(report) {
       <div class="kick">Bluesky · 2026 · retrospectiva 🚫 pessoal</div>
       <h1>O ano de<br><em>@${esc(String(report.handle).split(".")[0])}</em></h1>
       <div class="sub2">${esc(pc.display_name || report.handle)}</div>
-      <div class="range" style="margin-top:10px">${fmt(o.tagged_posts)} posts com tag ·
-      ${esc(o.first)} → ${esc(o.last)}</div>
+      <div class="range" style="margin-top:10px">${fmt(o.tagged_posts)} posts com tag
+      e mídia · ${esc(o.first)} → ${esc(o.last)}</div>
     </div>`, i++));
 
   slides.push(slide(`
