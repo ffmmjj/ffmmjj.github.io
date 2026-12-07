@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="rating" content="adult">
+<meta name="robots" content="noindex, nofollow">
+<script>try{if(localStorage.getItem("bsky-wrapped.adult")==="1"){document.documentElement.classList.add("age-ok")}}catch(e){}</script>
 <title>Uma tag por dia — Bluesky 2026</title>
 <style>
 :root{
@@ -118,7 +121,48 @@ footer a{color:#6f86a8}
   .bar-row,.clock-row{grid-template-columns:96px 1fr 110px}
   .bar-lab,.ct-name{font-size:11px}
 }
-</style></head><body><div class="wrap">
+
+/* ── age confirmation ──────────────────────────────────────────────── */
+#agegate{position:fixed;inset:0;z-index:200;display:grid;place-items:center;
+  padding:24px;background:#0a0c10;color:#eef2f8;
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html.age-ok #agegate{display:none}
+#agegate .box{max-width:520px;text-align:center}
+#agegate .kick{color:#ff8f89;font-size:12px;letter-spacing:.2em;
+  text-transform:uppercase;font-weight:700;margin-bottom:14px}
+#agegate h2{font-size:clamp(20px,3.4vw,27px);line-height:1.2;margin:0 0 12px;
+  letter-spacing:-.02em;font-weight:700}
+#agegate p{color:#8e9bb0;font-size:15px;margin:0 0 22px}
+#agegate .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#agegate button{border:0;border-radius:999px;padding:11px 20px;font-size:14px;
+  font-weight:700;cursor:pointer}
+#agegate #age-yes{background:#5b9dff;color:#08111f}
+#agegate #age-yes:hover{background:#7db0ff}
+#agegate #age-no{background:#1b2029;color:#93a0b4;
+  border:1px solid #242a35}
+#agegate #age-no:hover{color:#eef2f8}
+#agegate .denied{color:#ff8f89;font-size:13.5px;margin:18px 0 0}
+#agegate .denied.off{display:none}
+
+</style></head><body>
+
+<div id="agegate" data-no-advance>
+  <div class="box">
+    <div class="kick">conteúdo adulto</div>
+    <h2>Esta retrospectiva analisa tags de conteúdo adulto</h2>
+    <p>O vocabulário das tags e o texto dos posts são explícitos. Nenhuma
+    imagem ou vídeo é armazenado ou exibido aqui.</p>
+    <div class="acts">
+      <button id="age-yes" type="button">Tenho 18 anos ou mais</button>
+      <button id="age-no" type="button">Não</button>
+    </div>
+    <p class="denied off" id="age-denied">
+      Sem problema. Esta página não é para você — obrigado por perguntar antes.
+    </p>
+  </div>
+</div>
+
+<div class="wrap">
 
 <header class="hero">
   <div class="kicker">Bluesky · 2026 · retrospectiva da comunidade</div>
@@ -221,4 +265,24 @@ footer a{color:#6f86a8}
   declarado, o que é uma aproximação, não uma localização.
 </footer>
 
-</div></body></html>
+</div>
+<script>
+
+(function(){
+  var KEY = "bsky-wrapped.adult";
+  var root = document.documentElement;
+  var gate = document.getElementById("agegate");
+  if (!gate) return;
+  try { if (localStorage.getItem(KEY) === "1") { root.classList.add("age-ok"); return; } }
+  catch (e) { /* storage blocked: just show the notice every time */ }
+  document.getElementById("age-yes").addEventListener("click", function(){
+    try { localStorage.setItem(KEY, "1"); } catch (e) {}
+    root.classList.add("age-ok");
+  });
+  document.getElementById("age-no").addEventListener("click", function(){
+    document.getElementById("age-denied").classList.remove("off");
+  });
+})();
+
+</script>
+</body></html>
