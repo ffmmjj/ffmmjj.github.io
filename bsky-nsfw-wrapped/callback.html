@@ -29,16 +29,27 @@
 </div>
 
 <script type="module">
-import { completeLogin } from "./js/oauth.js";
+import { clearPending, completeLogin } from "./js/oauth.js";
 import { APP } from "./js/config.js";
 
 const params = new URLSearchParams(location.search);
-const fail = (message) => {
+const fail = (message, recoverable) => {
   document.getElementById("spin").hidden = true;
-  document.getElementById("msg").textContent = "Não foi possível entrar";
+  document.getElementById("msg").textContent = recoverable
+    ? "A sessão de login expirou"
+    : "Não foi possível entrar";
   const box = document.getElementById("err");
   box.textContent = message;
   box.hidden = false;
+  if (recoverable) {
+    const again = document.createElement("p");
+    again.style.marginTop = "18px";
+    again.innerHTML = '<a href="./personal.html" '
+      + 'style="display:inline-block;background:#5b9dff;color:#08111f;'
+      + 'padding:10px 18px;border-radius:999px;font-weight:700;'
+      + 'text-decoration:none">Tentar de novo</a>';
+    box.after(again);
+  }
 };
 
 try {
@@ -46,7 +57,7 @@ try {
   // Replace rather than push, so "back" does not replay the code exchange.
   location.replace(APP.afterLogin);
 } catch (e) {
-  fail(e.message);
+  fail(e.message, e.recoverable);
   // The authorization code is single-use; a reload will not help.
   history.replaceState(null, "", location.pathname);
 }

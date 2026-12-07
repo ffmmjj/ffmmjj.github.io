@@ -228,7 +228,22 @@ export async function startLogin(handleInput) {
 /** Step 2 — the callback page calls this with the query string. */
 export async function completeLogin(params) {
   const error = params.get("error");
-  if (error) throw new Error(params.get("error_description") || error);
+  if (error) {
+    // The authorization server keeps a pushed request for ~5 minutes
+    // (expires_in on the PAR response). Coming back later — or after a
+    // reload/back navigation — yields "Unknown request_uri", which is an
+    // ordinary timeout, not a broken client.
+    const detail = params.get("error_description") || error;
+    const expired = /unknown request_uri|expired/i.test(detail)
+      || error === "invalid_request";
+    await clearPending();
+    const err = new Error(expired
+      ? "A sessão de login expirou. O Bluesky mantém o pedido por cerca de 5 "
+        + "minutos, então é preciso concluir o login nesse intervalo."
+      : detail);
+    err.recoverable = true;
+    throw err;
+  }
 
   const pending = await kvGet(PKCE_KEY);
   if (!pending) throw new Error("Nenhum login em andamento neste navegador");
@@ -253,6 +268,11 @@ export async function completeLogin(params) {
   });
   await kvDel(PKCE_KEY);
   return tokens;
+}
+
+/** Drop any half-finished login state (expired or abandoned attempt). */
+export async function clearPending() {
+  await kvDel(PKCE_KEY);
 }
 
 export async function getSession() {
