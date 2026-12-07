@@ -7,9 +7,10 @@
 <link rel="stylesheet" href="./js/deck.css?v=a36492ac">
 <style>
   /* gate + progress, only used before the deck exists */
-  .gate{position:fixed;inset:0;display:grid;place-items:center;padding:24px;
+  .gate{position:fixed;inset:0;display:none;place-items:center;padding:24px;
         background:#0a0c10;color:#eef2f8;z-index:50;
         font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  .gate.is-open{display:grid}
   .gate .box{max-width:520px;text-align:center}
   .gate h1{font-size:clamp(24px,4vw,34px);margin:0 0 10px;letter-spacing:-.02em}
   .gate p{color:#8e9bb0;font-size:15px;margin:0 0 22px}
@@ -36,7 +37,7 @@
 </head>
 <body>
 
-<div class="gate" id="gate">
+<div class="gate is-open" id="gate">
   <div class="box">
     <h1 id="gate-title">Sua retrospectiva</h1>
     <p id="gate-sub">Entre com a sua conta do Bluesky para ver os seus números.
@@ -78,14 +79,17 @@ import { APP, DEV, ConfigError, verifyConfig } from "./js/config.js?v=ec9c1243";
 import { getSession, logout, startLogin } from "./js/oauth.js?v=eb85f4b4";
 import { collectForReport } from "./js/api.js?v=f4f0b1ca";
 import { communityBaseline, personalReport } from "./js/aggregate.js?v=f826c555";
-import { mountDeck, renderPersonalDeck } from "./js/render_personal.js?v=7c0ef55d";
+import { mountDeck, renderPersonalDeck } from "./js/render_personal.js?v=3bb5de2f";
 
 const YEAR = { since: "2026-01-01", until: "2026-12-31" };
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 
+const openGate = () => $("gate").classList.add("is-open");
+const closeGate = () => $("gate").classList.remove("is-open");
+
 function showError(message, { hint = "" } = {}) {
-  $("gate").hidden = false;
+  openGate();
   $("bar").hidden = true;
   $("prog").hidden = true;
   const box = $("err");
@@ -107,7 +111,7 @@ async function loadBaseline() {
 }
 
 async function showReport() {
-  $("gate").hidden = true;
+  closeGate();
   const baseline = await loadBaseline();
   progress("Buscando seus posts…", 0.05);
   const { handle, posts, profile } = await collectForReport({

@@ -89,17 +89,8 @@ function monthBars(byMonth) {
 // ── the deck ────────────────────────────────────────────────────────────
 
 export function renderPersonalDeck(report) {
-  const { overview: o, standing: st, tags: r, devotion: dev,
-          rhythm: rh, media: md, replies: rep } = report;
-  const pc = report.profile_context || {};
-  const byTag = r.by_tag || {};
-  const sig = r.signature;
-  const sigN = sig ? (byTag[sig] || 0) : 0;
-  const used = TAG_ORDER.filter((t) => byTag[t]);
-  const unused = TAG_ORDER.filter((t) => !byTag[t]);
-  const slides = [];
-  let i = 0;
-
+  // The empty report has no overview/tags/rhythm, so this check must come
+  // before anything dereferences them.
   if (report.empty) {
     return [slide(`
       <div class="pad center">
@@ -112,6 +103,16 @@ export function renderPersonalDeck(report) {
         ${esc(report.known_limitation || "")}</p>
       </div>`, 0)];
   }
+
+  const { overview: o, standing: st, tags: r, devotion: dev,
+          rhythm: rh, media: md, replies: rep } = report;
+  const pc = report.profile_context || {};
+  const byTag = r.by_tag || {};
+  const sig = r.signature;
+  const sigN = sig ? (byTag[sig] || 0) : 0;
+  const unused = TAG_ORDER.filter((t) => !byTag[t]);
+  const slides = [];
+  let i = 0;
 
   slides.push(slide(`
     <div class="pad center">
