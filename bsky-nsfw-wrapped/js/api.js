@@ -9,7 +9,8 @@
  * Everything is read-only: we never post, like, follow or delete.
  */
 
-import { currentAccessToken, dpopProof, getSession } from "./oauth.js";
+import { currentAccessToken, dpopProof, getNonce, getSession, setNonce }
+  from "./oauth.js";
 import { TAG_GROUPS, TAG_ORDER } from "./aggregate.js";
 
 const PAGE = 100;            // API maximum
@@ -30,19 +31,39 @@ async function pdsGet(path, params) {
     else if (v !== undefined && v !== null) url.searchParams.set(k, v);
   }
 
-  const res = await fetch(url.href, {
-    headers: {
-      Authorization: `DPoP ${token}`,
-      // dpopProof strips the query itself, as the spec requires.
-      DPoP: await dpopProof(url.href, "GET", { accessToken: token }),
-    },
-  });
-  if (res.status === 401) throw new Error("unauthorized");
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`${path}: HTTP ${res.status} ${text.slice(0, 160)}`);
+  // The PDS requires a DPoP nonce on resource requests too, not just on the
+  // authorization server's endpoints. Without the retry below every call gets
+  // 401 use_dpop_nonce.
+  const attempt = async (nonce) => {
+    const res = await fetch(url.href, {
+      headers: {
+        Authorization: `DPoP ${token}`,
+        // dpopProof strips the query from htu, as the spec requires.
+        DPoP: await dpopProof(url.href, "GET", { accessToken: token, nonce }),
+      },
+    });
+    const fresh = res.headers.get("DPoP-Nonce");
+    if (fresh) await setNonce(url.href, fresh);
+    const text = await res.text();
+    let body = null;
+    try { body = JSON.parse(text); } catch { /* non-JSON error */ }
+    return { res, body, text };
+  };
+
+  let out = await attempt(await getNonce(url.href));
+  if (out.res.status === 401 && out.body?.error === "use_dpop_nonce") {
+    const nonce = await getNonce(url.href);
+    if (nonce) out = await attempt(nonce);
   }
-  return res.json();
+
+  if (out.res.status === 401) {
+    const detail = out.body?.error || out.body?.message || "";
+    throw new Error(`unauthorized${detail ? `: ${detail}` : ""}`);
+  }
+  if (!out.res.ok) {
+    throw new Error(`${path}: HTTP ${out.res.status} ${out.text.slice(0, 160)}`);
+  }
+  return out.body;
 }
 
 // ── post normalisation ──────────────────────────────────────────────────

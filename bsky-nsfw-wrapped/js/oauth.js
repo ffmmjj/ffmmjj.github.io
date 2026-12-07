@@ -162,6 +162,20 @@ export async function authServerMetadata(issuer) {
 const PKCE_KEY = "pkce";
 
 /**
+ * DPoP nonces are per-origin: the authorization server and each PDS hand out
+ * their own, so they must not share one slot.
+ */
+const nonceKey = (origin) => `dpop-nonce:${origin}`;
+
+export async function getNonce(url) {
+  return kvGet(nonceKey(new URL(url).origin));
+}
+
+export async function setNonce(url, nonce) {
+  if (nonce) await kvSet(nonceKey(new URL(url).origin), nonce);
+}
+
+/**
  * POST with a DPoP proof, retrying once with the server-provided nonce.
  *
  * The auth server answers `use_dpop_nonce` and hands back a nonce it expects to
@@ -181,11 +195,11 @@ async function dpopFetch(url, form, { accessToken } = {}) {
     return { res, body, nonce: nonceHeader };
   };
 
-  let out = await attempt(await kvGet("dpop-nonce"));
-  if (out.nonce) await kvSet("dpop-nonce", out.nonce);
+  let out = await attempt(await getNonce(url));
+  if (out.nonce) await setNonce(url, out.nonce);
   if (!out.res.ok && out.body?.error === "use_dpop_nonce" && out.nonce) {
     out = await attempt(out.nonce);           // retry with the fresh nonce
-    if (out.nonce) await kvSet("dpop-nonce", out.nonce);
+    if (out.nonce) await setNonce(url, out.nonce);
   }
   if (!out.res.ok) {
     const msg = out.body?.error_description || out.body?.error || out.res.statusText;
